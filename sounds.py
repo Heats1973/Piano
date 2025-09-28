@@ -4,5 +4,5 @@ from pygame import mixer
 def load_sound(keys):
     sounds = {}
     for key, filename in keys.items():
-        sounds[key] = pygame.mixer.Sound(f"assets/sounds{filename}")
+        sounds[key] = pygame.mixer.Sound(f"assets/sounds/{filename}")
     return sounds

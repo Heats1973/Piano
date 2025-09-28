@@ -29,7 +29,7 @@ def draw_keys(screen, key_rects, pressed_keys):
 
     update_and_draw_flying_notes(screen)
 
-def create_keys_rects(num_keys, start_x = 50, start_y = 100, key_width = 100, key_height = 250):
+def create_key_rects(num_keys, start_x = 50, start_y = 100, key_width = 100, key_height = 250):
     rects = []
     for i in range(num_keys):
         x = start_x + i * key_width

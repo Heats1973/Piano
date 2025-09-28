@@ -1,24 +1,36 @@
-from numpy.random import choice
-from pygame import *
-from buttons import *
-from keys import create_keys_rects
-from settings import WINDOW_WIDTH, WINDOW_HEIGHT, BLACK, WHITE, KEYS
 from random import choice
+
+import pygame.display
+from pygame import *
+from settings import *
+
 from sounds import load_sound
-
-
-
+from keys import draw_keys, create_key_rects
+from Buttons import Button
+from UI.settings_menu import SettingsMenu
+from UI.toggle_switch import ToggleSwitch
+#from soundgen import generate_random_bank
 
 init()
-screen = display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
-display.set_caption("Piano game")
+screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+display.set_caption("Piano Game")
+
 
 sounds = load_sound(KEYS)
+all_sounds_list = list(sounds.values()) # №3 для рандомного режиму
+GEN_DIR = "assets/data/sounds"     # куди пишемо синтетичні wav
+generated_sounds = {}              # key -> Sound (коли тумблер ON)
+
+
+key_rects = create_key_rects(len(KEYS))
+keys_list = list(KEYS.keys())
 my_font = font.SysFont("Arial", 24)
 pressed_keys = set()
 
 screen_mode = "main"
-settings_mode = None
+settings_menu = None
+random_toggle = None  # №3
+use_random_sounds = False # №3
 
 current_volume = 1.0
 for s in sounds.values():
@@ -28,15 +40,19 @@ for s in sounds.values():
         pass
 
 num_keys = len(KEYS)
+
 keys_list = list(KEYS.keys())[:num_keys]
-keys_rects = create_keys_rects(num_keys)
+key_rects = create_key_rects(num_keys)
+
 
 def _on_toggle_random(value: bool):
     global use_random_sounds, generated_sounds
     use_random_sounds = bool(value)
 
     if use_random_sounds:
-        paths = generate_random_bank(GEN_DIR, len(KEYS))
+        # 1) генеруємо рівно len(KEYS) звуків у GEN_DIR
+        paths = {} #generate_random_bank(GEN_DIR, len(KEYS))
+        # 2) завантажуємо і розкладаємо по клавішах у порядку KEYS
         generated_sounds = {}
         for key_name, path in zip(KEYS.keys(), paths):
             try:
@@ -46,11 +62,12 @@ def _on_toggle_random(value: bool):
             except Exception:
                 pass
     else:
+        # повертаємось до твоєї мапи
         generated_sounds = {}
 
 
-def applying_settings(volume:float, key_count:int):
-    global current_volume, num_keys, keys_list, keys_rects, pressed_keys
+def apply_settings(volume: float, key_count: int):
+    global current_volume, num_keys, keys_list, key_rects, pressed_keys
     current_volume = float(max(0.0, min(1.0, volume)))
     for s in sounds.values():
         try:
@@ -58,39 +75,46 @@ def applying_settings(volume:float, key_count:int):
         except Exception:
             pass
 
-    key_count = max(1, min(int(key_count), len(KEYS)))
+    for s in generated_sounds.values():
+        try:
+            s.set_volume(current_volume)
+        except Exception:
+            pass
+
+    key_count = max(1, min(len(KEYS), int(key_count)))
     if key_count != num_keys:
         num_keys = key_count
         keys_list = list(KEYS.keys())[:num_keys]
-        keys_rects = create_keys_rects(num_keys)
+        key_rects = create_key_rects(num_keys)
         pressed_keys = {i for i in pressed_keys if i < num_keys}
 
 def open_settings():
     global screen_mode, settings_menu, random_toggle
-    screen_mode = 'settings'
+    screen_mode = "settings"
     settings_menu = SettingsMenu(
         screen.get_rect(),
-        initial_volume = current_volume,
-        initial_keys = num_keys,
-        min_keys = 1,
-        max_keys = len(KEYS),
-        on_change = applying_settings,
-        on_back = lambda: _back_to_main(),
+        initial_volume=current_volume,
+        initial_keys=num_keys,
+        min_keys=1,
+        max_keys=len(KEYS),
+        on_change=apply_settings,
+        on_back=lambda: _back_to_main(),
     )
-    r = screen.get_rect()
+    r = screen.get_rect()  # 3
     random_toggle = ToggleSwitch(
-        x = r.x + 200, y = r.y + 290, width = 100, height = 36,
-        initial = use_random_sounds,
-        on_change = _on_toggle_random()
-    )
+        x=r.x + 200, y=r.y + 290, width=100, height=36,
+        initial=use_random_sounds,
+        on_change=_on_toggle_random
+    )  # 3
+
 
 def _back_to_main():
     global screen_mode, settings_menu
-    screen_mode = 'main'
+    screen_mode = "main"
     settings_menu = None
 
 
-def _play_for_key_name(k:str):
+def _play_for_key_name(k: str):
     if use_random_sounds and all_sounds_list:
         choice(all_sounds_list).play()
     else:
@@ -103,30 +127,35 @@ def _play_for_index(i: int):
         k = keys_list[i]
         _play_for_key_name(k)
 
+
 def _play_for_key_name(k: str):
     snd = None
     if use_random_sounds:
         snd = generated_sounds.get(k)
     if snd is None:
-        snd = sounds.get(k)
+        snd = sounds.get(k)  # запасний варіант: твій оригінальний звук
     if snd:
         snd.play()
 
+
 def exit_game(): quit()
 
-SETTINGS_IDLE = transform.scale(image.load('assets/images/settings_unhover.png'),(50,50)
+SETTINGS_IDLE = transform.scale(
+    image.load('assets/images/settings_unhover.png'), (50, 50)
 )
 SETTINGS_HOVER = transform.scale(
-    image.load('assets/images/settings_hover.png'), (50,50)
+    image.load('assets/images/settings_hover.png'), (50, 50)
 )
+
+
 
 buttons = [
     Button(
         60, 20, 50, 50,
         "",
-        open_settings(),
-        img_idle = SETTINGS_IDLE,
-        img_hover = SETTINGS_HOVER
+        open_settings,
+        img_idle=SETTINGS_IDLE,
+        img_hover=SETTINGS_HOVER
     )
 ]
 
@@ -141,6 +170,7 @@ while running:
         for button in buttons:
             button.draw(screen, my_font)
         draw_keys(screen, key_rects, pressed_keys)
+
 
     display.flip()
 
@@ -162,7 +192,7 @@ while running:
                 pressed_keys.add(idx)
 
         if e.type == KEYUP:
-            k == key.name(e.key)
+            k = key.name(e.key)
             if k in sounds and k in keys_list:
                 idx = keys_list.index(k)
                 if idx in pressed_keys:
@@ -170,13 +200,14 @@ while running:
 
         if e.type == MOUSEBUTTONDOWN:
             pos = e.pos
-            for i,rect in enumerate(keys_rects):
+            for i, rect in enumerate(key_rects):
                 if rect.collidepoint(pos):
                     _play_for_index(i)
                     pressed_keys.add(i)
 
         if e.type == MOUSEBUTTONUP:
             pos = e.pos
-            for i,rect in enumerate(keys_rects):
+            for i, rect in enumerate(key_rects):
                 if i in pressed_keys and rect.collidepoint(pos):
                     pressed_keys.remove(i)
+

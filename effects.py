@@ -1,9 +1,9 @@
 from pygame import draw, transform, image
 from settings import BLACK, GREY, WHITE
 
-C_IMG = transform.scale(image.load('key_unpressed.png'), (50,50))
-D_IMG = transform.scale(image.load('key_unpressed.png'), (50,50))
-E_IMG = transform.scale(image.load('key_unpressed.png'), (50,50))
+C_IMG = transform.scale(image.load('assets/images/key_unpressed.png'), (50,50))
+D_IMG = transform.scale(image.load('assets/images/key_unpressed.png'), (50,50))
+E_IMG = transform.scale(image.load('assets/images/key_unpressed.png'), (50,50))
 
 NOTE_IMAGES = {
     'C': C_IMG,
